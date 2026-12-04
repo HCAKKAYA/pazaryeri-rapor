@@ -142,6 +142,22 @@ def test_summary(env):
     assert j7["aralik"]["onceki_tam"] is True
 
 
+def test_status_breakdown_matches_period(env):
+    c, root = env
+    login(c)
+    j = c.get("/api/ozet?bas=2026-11-09&bit=2026-11-15").json()
+    d = {x["kod"]: x for x in j["durumlar"]}
+    assert list(d) == ["teslim", "iade", "iptal"]
+    assert sum(x["pay"] for x in d.values()) == pytest.approx(1)
+    assert d["teslim"]["adet"] == pytest.approx(j["urun_toplam"]["adet"])
+    assert d["teslim"]["tutar"] == pytest.approx(j["urun_toplam"]["brut"], abs=0.05)
+    assert all(x["onceki_pay"] is not None for x in d.values())
+    # İade KPI'si (iade / (teslim + iade)) aynı adetlerden çıkar.
+    rate = d["iade"]["adet"] / (d["teslim"]["adet"] + d["iade"]["adet"])
+    kpi = next(k for k in j["kpi"] if k["ad"] == "İade oranı")["deger"]
+    assert kpi == "%" + f"{rate * 100:.1f}".replace(".", ",")
+
+
 def test_daily_sums_to_period(env):
     _, root = env
     cfg = clean.load_mapping(ROOT / "config" / "mapping.yaml")

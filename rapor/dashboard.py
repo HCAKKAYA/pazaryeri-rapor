@@ -96,6 +96,9 @@ def summary(store: Store, start: date | None, end: date | None) -> dict:
     prod = metrics.products(con, start, end)
     found = alerts_mod.build(cur, prev if prev_ok else cur, prod)  # eksik önceki dönemle "düşüş" uyarısı üretme
     days = metrics.daily(con, start, end)
+    stat, stat_prev = metrics.statuses(con, start, end), metrics.statuses(con, pstart, pend)
+    for s, sp in zip(stat, stat_prev):
+        s["onceki_pay"] = sp["pay"] if prev_ok else None
 
     def kpi(label, value, prev_value, fmt, change=True):
         ch = metrics.pct_change(value, prev_value) if (change and prev_ok) else None
@@ -139,6 +142,7 @@ def summary(store: Store, start: date | None, end: date | None) -> dict:
                         "kargo": round(cur.shipping, 2), "maliyet": round(cur.cogs, 2),
                         "net": round(cur.net_profit, 2), "adet": float(cur.units),
                         "marj": None if cur.margin is None else round(cur.margin, 4)},
+        "durumlar": stat,
         "uyarilar": [{"seviye": a.level, "etiket": a.label, "baslik": a.title, "ayrinti": a.detail} for a in found],
     }
 

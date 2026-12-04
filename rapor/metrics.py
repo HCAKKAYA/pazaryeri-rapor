@@ -154,6 +154,27 @@ def products(con: duckdb.DuckDBPyConnection, start: date, end: date) -> pd.DataF
     ).sort_values("net_profit", ascending=False, kind="stable").reset_index(drop=True)
 
 
+STATUSES = (("delivered", "teslim", "Teslim edildi"), ("returned", "iade", "İade edildi"),
+            ("cancelled", "iptal", "İptal edildi"))
+
+
+def statuses(con: duckdb.DuckDBPyConnection, start: date, end: date) -> list[dict]:
+    """Seçili dönemde satılan ürün adedinin teslim / iade / iptal dağılımı ve satış tutarı.
+    Adet bazlı: bir siparişte bir ürün teslim, diğeri iade olabilir. Teslim adedi period().units ile,
+    iade adedi period().returned_units ile aynıdır."""
+    rows = dict((r[0], r[1:]) for r in con.execute("""
+        SELECT status, SUM(quantity), SUM(gross), COUNT(DISTINCT order_id)
+        FROM lines WHERE day BETWEEN ? AND ? GROUP BY status
+    """, [start, end]).fetchall())
+    total = sum(float(v[0] or 0) for v in rows.values())
+    out = []
+    for raw, code, label in STATUSES:
+        units, amount, orders = rows.get(raw, (0, 0, 0))
+        out.append({"kod": code, "ad": label, "adet": float(units or 0), "tutar": round(float(amount or 0), 2),
+                    "siparis": int(orders or 0), "pay": (float(units or 0) / total) if total else None})
+    return out
+
+
 def daily(con: duckdb.DuckDBPyConnection, start: date, end: date) -> pd.DataFrame:
     """Gün gün brüt satış, net kâr ve sipariş. Toplamı period() ile birebir aynıdır:
     kargo, siparişin ilk satırının gününe yazılır."""

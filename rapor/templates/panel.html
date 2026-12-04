@@ -41,6 +41,13 @@
   .theme button { border:0; background:transparent; color:var(--ink2); padding:5px 10px; font:inherit; font-size:12.5px; cursor:pointer; }
   .theme button + button { border-left:1px solid var(--line); }
   .theme button[aria-pressed="true"] { background:var(--accent-soft); color:var(--ink); font-weight:600; }
+  .cardhead { display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .csvbtn { font:inherit; font-size:12.5px; padding:4px 10px; border-radius:7px; border:1px solid var(--line);
+            background:var(--surface); color:var(--ink2); cursor:pointer; }
+  .csvbtn:hover { color:var(--ink); border-color:var(--ink3); }
+  .chartbox.short { height:64px; }
+  #tbl-durum { min-width:0; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:7px; vertical-align:-1px; }
   .grid2b { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
   .chartbox.tall { height:360px; }
   @media (max-width:900px) { .grid2b { grid-template-columns:1fr; } }
@@ -205,8 +212,18 @@
     <div class="chartbox tall"><canvas id="ch-kirilim" role="img" aria-label="Ürün başına gider kırılımı grafiği"></canvas></div>
   </div>
 
+  <div class="card" style="margin-bottom:14px">
+    <h2>Sipariş durumları</h2>
+    <p class="note">Seçili dönemde satılan ürün adedinin ne kadarı teslim edildi, ne kadarı iade ya da iptal oldu.</p>
+    <div class="chartbox short"><canvas id="ch-durum" role="img" aria-label="Sipariş durumu dağılımı grafiği"></canvas></div>
+    <div class="tablewrap"><table id="tbl-durum"><thead><tr>
+      <th>Durum</th><th>Adet</th><th>Pay</th><th>Önceki dönem</th><th>Satış tutarı</th>
+    </tr></thead><tbody></tbody></table></div>
+    <p class="note" id="durum-not" style="margin:10px 0 0"></p>
+  </div>
+
   <div class="card">
-    <h2>Ürün bazında net kâr</h2>
+    <div class="cardhead"><h2>Ürün bazında net kâr</h2><button type="button" class="csvbtn" data-csv="tbl-kar">CSV indir</button></div>
     <p class="note">Brüt satıştan komisyon, kargo ve ürün maliyeti düşülerek. Sütun başlığına tıklayarak sıralayın.</p>
     <div class="tablewrap"><table id="tbl-kar" class="sortable"><thead><tr>
       <th data-k="urun">Ürün</th><th data-k="adet">Adet</th><th data-k="brut">Brüt satış</th>
@@ -216,7 +233,7 @@
   </div>
 
   <div class="card" style="margin-top:14px">
-    <h2>Stok ve iade</h2>
+    <div class="cardhead"><h2>Stok ve iade</h2><button type="button" class="csvbtn" data-csv="tbl-stok">CSV indir</button></div>
     <div class="tablewrap"><table id="tbl-stok" class="sortable narrow"><thead><tr>
       <th data-k="urun">Ürün</th><th data-k="adet">Adet</th><th data-k="iade">İade (28 g)</th>
       <th data-k="stok">Stok</th><th data-k="gun_yeter" aria-sort="ascending">Kaç gün yeter</th>

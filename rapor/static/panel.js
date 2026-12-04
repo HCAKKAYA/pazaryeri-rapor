@@ -58,6 +58,7 @@
 
     drawChart(d.gunluk);
     drawExtra(d);
+    drawStatus(d);
     drawTable();
 
     const q = v.kalite.length ? `<ul>${v.kalite.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
@@ -254,7 +255,77 @@
   function markTheme() {
     document.querySelectorAll(".theme button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tema === currentTheme()));
   }
-  function redrawAll() { if (state.data) { drawChart(state.data.gunluk); drawExtra(state.data); } }
+  function redrawAll() { if (state.data) { drawChart(state.data.gunluk); drawExtra(state.data); drawStatus(state.data); } }
+
+  // ---------------------------------------------------------------- sipariş durumları
+  const STATUS_COLOR = { teslim: "--c1", iade: "--c2", iptal: "--c4" };
+  function drawStatus(d) {
+    const rows = d.durumlar || [];
+    const ptxt = v => v == null ? "—" : pct1(v * 100);
+    draw("ch-durum", {
+      type: "bar",
+      data: { labels: [""], datasets: rows.map(r => ({ label: r.ad, data: [(r.pay || 0) * 100], backgroundColor: css(STATUS_COLOR[r.kod]),
+                                                        borderColor: css("--surface"), borderWidth: 1, barThickness: 26 })) },
+      options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, animation: { duration: 200 },
+        plugins: { legend: { display: false }, tooltip: { callbacks: {
+          title: () => "", label: it => { const r = rows[it.datasetIndex]; return `${r.ad}: ${ptxt(r.pay)} · ${tl.format(r.adet)} adet`; } } } },
+        scales: { x: { stacked: true, min: 0, max: 100, display: false }, y: { stacked: true, display: false } } },
+    });
+    document.querySelector("#tbl-durum tbody").innerHTML = rows.map(r => `<tr>
+      <td><span class="dot" style="background:${css(STATUS_COLOR[r.kod])}"></span>${esc(r.ad)}</td>
+      <td>${tl.format(r.adet)}</td><td>${ptxt(r.pay)}</td><td class="muted">${ptxt(r.onceki_pay)}</td><td>${fmtTL(r.tutar)}</td></tr>`).join("");
+    const lost = rows.filter(r => r.kod !== "teslim").reduce((s, r) => s + r.tutar, 0);
+    const gross = (rows.find(r => r.kod === "teslim") || {}).tutar || 0;
+    $("durum-not").textContent = lost > 0
+      ? `İade ve iptal edilen satışların tutarı ${fmtTL(lost)} (teslim edilen satışa oranı ${pct1(gross ? lost / gross * 100 : 0)}). ` +
+        `Paylara iptaller de dahil; üstteki İade oranı yalnız teslim ve iadeyi karşılaştırır.`
+      : "";
+  }
+
+  // ---------------------------------------------------------------- CSV dışa aktarım
+  // Excel (Türkçe) doğrudan açsın diye: ayraç noktalı virgül, ondalık virgül, başta UTF-8 BOM.
+  // Değerler tablodaki gibi biçimlenmez; ham sayı yazılır ki Excel'de hesaplanabilsin.
+  const csvNum = (v, d = 2) => v == null ? "" : String(Math.round(v * 10 ** d) / 10 ** d).replace(".", ",");
+  const csvPct = v => v == null ? "" : csvNum(v * 100, 1);
+  const csvText = s => {
+    let t = String(s ?? "");
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;   // Excel formül enjeksiyonuna karşı
+    return '"' + t.replace(/"/g, '""') + '"';
+  };
+  const CSV = {
+    "tbl-kar": {
+      dosya: "urun-net-kar",
+      basliklar: ["Ürün", "Adet", "Brüt satış (TL)", "Komisyon (TL)", "Kargo (TL)", "Ürün maliyeti (TL)", "Net kâr (TL)", "Marj (%)", "Adet başına net kâr (TL)"],
+      satir: r => [csvText(r.urun), csvNum(r.adet, 0), csvNum(r.brut), csvNum(r.komisyon), csvNum(r.kargo), csvNum(r.maliyet), csvNum(r.net), csvPct(r.marj), csvNum(r.adet_basi)],
+      toplam: t => [csvText("Toplam"), csvNum(t.adet, 0), csvNum(t.brut), csvNum(t.komisyon), csvNum(t.kargo), csvNum(t.maliyet), csvNum(t.net), csvPct(t.marj), ""],
+    },
+    "tbl-stok": {
+      dosya: "stok-ve-iade",
+      basliklar: ["Ürün", "Adet", "İade oranı, son 28 gün (%)", "Stok", "Stok kaç gün yeter"],
+      satir: r => [csvText(r.urun), csvNum(r.adet, 0), csvPct(r.iade), csvNum(r.stok, 0), csvNum(r.gun_yeter, 1)],
+    },
+  };
+  const slug = s => s.toLocaleLowerCase("tr").replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "magaza";
+  function downloadCsv(id) {
+    const d = state.data, c = CSV[id];
+    if (!d || !c) return;
+    const { k, dir } = TABLES[id].sort;
+    const rows = [...d.urunler].sort((a, b) => {
+      const x = a[k], y = b[k];
+      if (x == null) return 1; if (y == null) return -1;
+      return (typeof x === "string" ? x.localeCompare(y, "tr") : x - y) * dir;
+    });
+    const lines = [c.basliklar.map(csvText).join(";"), ...rows.map(r => c.satir(r).join(";"))];
+    if (c.toplam && d.urun_toplam) lines.push(c.toplam(d.urun_toplam).join(";"));
+    const blob = new Blob(["\ufeff" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${slug(d.magaza)}-${c.dosya}-${d.aralik.bas}_${d.aralik.bit}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  document.querySelectorAll("[data-csv]").forEach(b => b.addEventListener("click", () => downloadCsv(b.dataset.csv)));
   document.querySelectorAll(".theme button").forEach(b => b.addEventListener("click", () => {
     const t = b.dataset.tema;
     if (t === "auto") document.documentElement.removeAttribute("data-theme");
