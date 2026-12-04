@@ -1,0 +1,138 @@
+{
+ "ortam": {
+  "tarih": "2026-12-05",
+  "python": "3.12.10",
+  "isletim_sistemi": "Windows-11-10.0.26300-SP0",
+  "islemci": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "duckdb": "2.0.1",
+  "pandas": "3.1.1"
+ },
+ "sonuclar": [
+  {
+   "satir": 10000,
+   "bicim": "xlsx",
+   "adim": {
+    "dosya okuma": 2.996,
+    "temizleme": 0.408,
+    "veritabanı kurma": 0.042,
+    "soru bağlantısı kurma": 0.03,
+    "panel özeti, 28 gün": 0.079,
+    "panel özeti, 3 ay": 0.081,
+    "haftalık rapor hesapları": 0.092,
+    "soru: son 7 günün en kârlı 10 ürünü": 0.015,
+    "soru: aylık net kâr": 0.01,
+    "soru: kargonun ciroya oranı": 0.007
+   },
+   "uretim_sn": 1.3,
+   "dosya_mb": 0.4,
+   "kullanilan_satir": 9844,
+   "toplam_sn": 3.76,
+   "tepe_bellek_mb": 226
+  },
+  {
+   "satir": 100000,
+   "bicim": "xlsx",
+   "adim": {
+    "dosya okuma": 16.303,
+    "temizleme": 11.306,
+    "veritabanı kurma": 0.151,
+    "soru bağlantısı kurma": 0.13,
+    "panel özeti, 28 gün": 0.264,
+    "panel özeti, 3 ay": 0.316,
+    "haftalık rapor hesapları": 0.334,
+    "soru: son 7 günün en kârlı 10 ürünü": 0.098,
+    "soru: aylık net kâr": 0.08,
+    "soru: kargonun ciroya oranı": 0.069
+   },
+   "uretim_sn": 13.0,
+   "dosya_mb": 4.1,
+   "kullanilan_satir": 98482,
+   "toplam_sn": 29.05,
+   "tepe_bellek_mb": 346
+  },
+  {
+   "satir": 1000000,
+   "bicim": "xlsx",
+   "adim": {
+    "dosya okuma": 179.206,
+    "temizleme": 15.002,
+    "veritabanı kurma": 0.228,
+    "soru bağlantısı kurma": 0.193,
+    "panel özeti, 28 gün": 0.275,
+    "panel özeti, 3 ay": 0.352,
+    "haftalık rapor hesapları": 0.283,
+    "soru: son 7 günün en kârlı 10 ürünü": 0.126,
+    "soru: aylık net kâr": 0.094,
+    "soru: kargonun ciroya oranı": 0.065
+   },
+   "uretim_sn": 219.5,
+   "dosya_mb": 40.7,
+   "kullanilan_satir": 984937,
+   "toplam_sn": 195.82,
+   "tepe_bellek_mb": 1378
+  },
+  {
+   "satir": 10000,
+   "bicim": "csv",
+   "adim": {
+    "dosya okuma": 0.03,
+    "temizleme": 0.322,
+    "veritabanı kurma": 0.039,
+    "soru bağlantısı kurma": 0.029,
+    "panel özeti, 28 gün": 0.067,
+    "panel özeti, 3 ay": 0.078,
+    "haftalık rapor hesapları": 0.093,
+    "soru: son 7 günün en kârlı 10 ürünü": 0.015,
+    "soru: aylık net kâr": 0.01,
+    "soru: kargonun ciroya oranı": 0.007
+   },
+   "uretim_sn": 0.0,
+   "dosya_mb": 0.8,
+   "kullanilan_satir": 9844,
+   "toplam_sn": 0.69,
+   "tepe_bellek_mb": 217
+  },
+  {
+   "satir": 100000,
+   "bicim": "csv",
+   "adim": {
+    "dosya okuma": 0.31,
+    "temizleme": 9.495,
+    "veritabanı kurma": 0.163,
+    "soru bağlantısı kurma": 0.143,
+    "panel özeti, 28 gün": 0.277,
+    "panel özeti, 3 ay": 0.394,
+    "haftalık rapor hesapları": 0.373,
+    "soru: son 7 günün en kârlı 10 ürünü": 0.103,
+    "soru: aylık net kâr": 0.062,
+    "soru: kargonun ciroya oranı": 0.061
+   },
+   "uretim_sn": 0.3,
+   "dosya_mb": 7.9,
+   "kullanilan_satir": 98482,
+   "toplam_sn": 11.38,
+   "tepe_bellek_mb": 334
+  },
+  {
+   "satir": 1000000,
+   "bicim": "csv",
+   "adim": {
+    "dosya okuma": 6.658,
+    "temizleme": 46.475,
+    "veritabanı kurma": 0.509,
+    "soru bağlantısı kurma": 0.467,
+    "panel özeti, 28 gün": 0.55,
+    "panel özeti, 3 ay": 0.745,
+    "haftalık rapor hesapları": 0.658,
+    "soru: son 7 günün en kârlı 10 ürünü": 0.232,
+    "soru: aylık net kâr": 0.181,
+    "soru: kargonun ciroya oranı": 0.149
+   },
+   "uretim_sn": 6.1,
+   "dosya_mb": 78.6,
+   "kullanilan_satir": 984937,
+   "toplam_sn": 56.62,
+   "tepe_bellek_mb": 1302
+  }
+ ]
+}

@@ -3,6 +3,7 @@ pandas
 jinja2
 matplotlib
 openpyxl
+python-calamine   # hızlı .xlsx okuma (yoksa openpyxl kullanılır)
 pyyaml
 anthropic
 keyring

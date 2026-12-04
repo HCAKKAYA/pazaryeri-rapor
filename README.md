@@ -88,6 +88,24 @@ Modelin hata payını azaltan tasarım kararları:
 </tr>
 </table>
 
+## Ölçek testi: 1 milyon satırda ne oluyor?
+
+Demo 12 ürünle çalışıyor; büyük bir satıcının dosyasında da aynı kodun yetişip yetişmediğini ölçmek için [tools/olcek_testi.py](tools/olcek_testi.py) yazıldı. 300 ürünlük, bir yıllık sentetik veri gerçek dışa aktarım biçiminde (metin sayılar, "15.11.2026 14:05" tarihleri) üretiliyor; panelin ve haftalık raporun gerçekten çağırdığı fonksiyonlar her boyut ayrı süreçte ölçülüyor. Excel bir sayfada en çok 1.048.576 satır tuttuğu için 1 milyon satır, tek bir .xlsx dışa aktarımın üst sınırına yakın.
+
+| Toplam süre (okuma → panel özeti, rapor hesapları, 3 soru sorgusu) | 10 bin satır | 100 bin satır | 1 milyon satır |
+|---|---:|---:|---:|
+| Excel, önce | 3,8 sn | 29,1 sn | 195,8 sn |
+| **Excel, sonra** | **1,2 sn** | **5,5 sn** | **43,1 sn** |
+| CSV, önce | 0,7 sn | 11,4 sn | 56,6 sn |
+| **CSV, sonra** | **0,4 sn** | **1,3 sn** | **20,3 sn** |
+
+İlk ölçüm, hesap tarafının sorun olmadığını gösterdi: DuckDB'de veritabanını kurmak, panel özeti, haftalık rapor hesapları ve soru sorgularının her biri 1 milyon satırda bile 1 saniyenin altında. Zamanın neredeyse hepsi dosyayı okumaya ve temizlemeye gidiyordu:
+
+- **Tarih çözümleme.** CSV'de 46 saniyelik temizliğin 43 saniyesi tarih sütunuydu: pandas biçimi her satırda yeniden tahmin ediyordu. Artık bilinen biçimler önce deneniyor, tahmine yalnız bunlara uymayanlar düşüyor. Bunu sabitleyen test eski kodda bir hata da buldu: "2026-05-06" gibi ISO tarihler "gün önce" kuralıyla 5 Haziran okunuyordu.
+- **Excel okuma.** openpyxl 1 milyon satırı 179 saniyede okuyordu. Okuyucu, pandas'ın desteklediği calamine (Rust) ile değiştirildi: 31 saniye. Kurulu değilse openpyxl'e dönülüyor; iki okuyucunun aynı tabloyu verdiği testle kontrol ediliyor.
+
+Bellek 1 milyon satırda yaklaşık 1,3-1,6 GB'a çıkıyor; küçük bir sunucu için bu sınır, Docker kurulumunda bellek buna göre seçilmeli. Ölçümler bir dizüstü bilgisayarda (Windows 11, Python 3.12, DuckDB 2.0) alındı; ayrıntılar [eval/olcek-testi-once.md](eval/olcek-testi-once.md) ve [eval/olcek-testi-sonra.md](eval/olcek-testi-sonra.md) dosyalarında. Süreler makineye ve diskin durumuna göre değişir.
+
 ## Nasıl çalışıyor
 
 ```mermaid
@@ -170,9 +188,9 @@ Proje bir portfolyo çalışması olarak geliştiriliyor ve uçtan uca çalış�
 ```
 rapor/          temizlik, metrikler, uyarılar, yorum, rapor, PDF, e-posta, panel, giriş
 config/         sütun eşleme ve mağaza ayarları
-tests/          97 test
+tests/          102 test
 deploy/         Docker ve Caddy ile sunucu kurulumu
-tools/          README ekran görüntülerini yeniden üreten betik
+tools/          README ekran görüntülerini üreten betik, ölçek testi
 docs/           kullanım kılavuzu ve görseller
 ```
 

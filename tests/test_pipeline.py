@@ -24,6 +24,52 @@ def test_parse_rate(raw, expected):
     assert clean.parse_rate(raw) == pytest.approx(expected)
 
 
+def test_excel_engines_read_the_same(tmp_path):
+    """calamine ile openpyxl aynı temiz tabloyu vermeli; sayı olarak kaydedilmiş sipariş no ve
+    barkod ile gerçek tarih hücreleri dahil (gerçek dışa aktarımlarda bunlar metin olmayabilir)."""
+    pytest.importorskip("python_calamine")
+    from datetime import datetime
+    orders, _ = sample.generate(tmp_path / "a")
+    df = pd.read_excel(orders, dtype=object, engine="openpyxl")
+    num = df.head(50).copy()
+    num["Sipariş No"] = num["Sipariş No"].astype(int)
+    num["Barkod"] = num["Barkod"].astype("int64")
+    num["Sipariş Tarihi"] = [datetime(2026, 11, 1, 10, i) for i in range(len(num))]
+    num["Adet"] = num["Adet"].astype(float)
+    num.to_excel(tmp_path / "sayisal.xlsx", index=False)
+    cfg = clean.load_mapping(Path(__file__).parent.parent / "config" / "mapping.yaml")
+    for path in (orders, tmp_path / "sayisal.xlsx"):
+        got = {}
+        for eng in ("openpyxl", "calamine"):
+            real = clean._read_any
+            clean._read_any = lambda p, eng=eng: real(p, engine=eng)
+            try:
+                got[eng] = clean.load_orders(path, cfg, clean.Quality())
+            finally:
+                clean._read_any = real
+        pd.testing.assert_frame_equal(got["openpyxl"], got["calamine"])
+    assert got["calamine"]["order_id"].iloc[0] == str(num["Sipariş No"].iloc[0])     # "100001", "100001.0" değil
+    assert got["calamine"]["barcode"].iloc[0] == str(num["Barkod"].iloc[0])
+
+
+def test_parse_dates_matches_old_guessing():
+    """Hızlı yol, eski "her satırda tahmin et" davranışıyla aynı sonucu vermeli; tek bilinçli fark:
+    eski yol ISO tarihi ("2026-05-06") de gün önce sayıp 5 Haziran okuyordu, yenisi 6 Mayıs okur."""
+    from datetime import datetime
+    raw = pd.Series(["15.11.2026 14:05", "01.02.2026 09:30:15", "03.04.2026", "2026-11-15 10:00:00",
+                     "2026-05-06", datetime(2026, 7, 8, 12, 0), "5/6/2026 08:00", "çöp", None, "",
+                     "31.02.2026 10:00"], dtype=object)
+    new = clean.parse_dates(raw)
+    old = pd.Series([pd.to_datetime(pd.Series([v], dtype=object), dayfirst=True, errors="coerce", format="mixed")[0]
+                     for v in raw])
+    iso = 4
+    assert old[iso] == pd.Timestamp(2026, 6, 5) and new[iso] == pd.Timestamp(2026, 5, 6)
+    assert new.drop(iso).tolist() == old.drop(iso).tolist()
+    assert new[0] == pd.Timestamp(2026, 11, 15, 14, 5) and new[2] == pd.Timestamp(2026, 4, 3)   # gün önce
+    assert new[5] == pd.Timestamp(2026, 7, 8, 12) and new[6] == pd.Timestamp(2026, 6, 5, 8)
+    assert pd.isna(new[7]) and pd.isna(new[8]) and pd.isna(new[10])
+
+
 def test_formats():
     assert tl(1234.6) == "1.235 ₺"
     assert tl(-296) == "−296 ₺"

@@ -39,6 +39,27 @@ def load_mapping(path: Path) -> dict:
 
 _THOUSANDS_ONLY = re.compile(r"^-?\d{1,3}(\.\d{3})+$")
 
+# Pazaryeri dışa aktarımlarında görülen tarih biçimleri. Önce bunlar sırayla denenir (hızlı);
+# hiçbirine uymayan değerler için pandas biçimi her satırda tahmin eder ("mixed"). Tahmin
+# 1 milyon satırda ~45 sn sürüyordu, sabit biçim ~2 sn (bkz. tools/olcek_testi.py).
+DATE_FORMATS = ("%d.%m.%Y %H:%M", "%d.%m.%Y %H:%M:%S", "%d.%m.%Y", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d")
+
+
+def parse_dates(s: pd.Series) -> pd.Series:
+    """Gün önce gelen Türkçe tarihler; Excel'in gerçek tarih hücreleri de olduğu gibi kabul edilir."""
+    out = pd.Series(pd.NaT, index=s.index, dtype="datetime64[ns]")
+    rest = s.notna()
+    for fmt in DATE_FORMATS:
+        if not rest.any():
+            break
+        parsed = pd.to_datetime(s[rest], format=fmt, errors="coerce")
+        ok = parsed.notna()
+        out.loc[ok[ok].index] = parsed[ok]
+        rest.loc[ok[ok].index] = False
+    if rest.any():
+        out.loc[rest] = pd.to_datetime(s[rest], dayfirst=True, errors="coerce", format="mixed")
+    return out
+
 
 def parse_tr_number(v) -> float | None:
     """'1.234,56' / '₺1.234,56' / '%18' / 1234.5 -> float.
@@ -73,9 +94,19 @@ def parse_rate(v) -> float | None:
     return x / 100 if x > 1 else x
 
 
-def _read_any(path: Path) -> pd.DataFrame:
+def _excel_engine() -> str:
+    """calamine (Rust) kuruluysa onu kullan: 1 milyon satırlık .xlsx'i openpyxl'den çok daha hızlı okur
+    (bkz. tools/olcek_testi.py). Kurulu değilse openpyxl; sonuç aynıdır (testte karşılaştırılır)."""
+    try:
+        import python_calamine  # noqa: F401
+        return "calamine"
+    except ImportError:
+        return "openpyxl"
+
+
+def _read_any(path: Path, engine: str | None = None) -> pd.DataFrame:
     if path.suffix.lower() in (".xlsx", ".xls"):
-        return pd.read_excel(path, dtype=object)
+        return pd.read_excel(path, dtype=object, engine=engine or _excel_engine())
     # CSV: Türkçe Excel genelde ';' ile kaydeder; ayırıcıyı pandas bulsun.
     return pd.read_csv(path, sep=None, engine="python", dtype=object, encoding="utf-8-sig")
 
@@ -93,7 +124,7 @@ def load_orders(path: Path, cfg: dict, q: Quality) -> pd.DataFrame:
 
     df["order_id"] = df["order_id"].astype("string").str.strip()
     df["barcode"] = df["barcode"].astype("string").str.strip()
-    df["order_date"] = pd.to_datetime(df["order_date"], dayfirst=True, errors="coerce", format="mixed")
+    df["order_date"] = parse_dates(df["order_date"])
     df["quantity"] = df["quantity"].map(parse_tr_number)
     df["unit_price"] = df["unit_price"].map(parse_tr_number)
     df["commission_rate"] = df["commission_rate"].map(parse_rate).fillna(0.0)

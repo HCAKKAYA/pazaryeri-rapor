@@ -192,7 +192,7 @@ def test_bad_upload_keeps_old_data(env):
 def test_upload_strips_personal_data(env):
     c, root = env
     login(c)
-    df = pd.read_excel(root / "gelen" / "a" / "siparisler.xlsx", dtype=object)
+    df = pd.read_excel(root / "gelen" / "a" / "siparisler.xlsx", dtype=object, engine="openpyxl")
     df = df[df["Sipariş Tarihi"].astype(str).str.contains(r"\.(?:09|10)\.2026", na=False)].copy()
     df["Alıcı Adı"] = "Ayşe Yılmaz"
     df["Telefon"] = "05551112233"
@@ -202,7 +202,7 @@ def test_upload_strips_personal_data(env):
     r = c.post("/api/yukle", data={"tur": "siparis"}, files={"dosya": ("benim_dosyam.xlsx", buf.getvalue())})
     assert r.status_code == 200, r.text
     saved = root / "gelen" / "a" / r.json()["dosya"]
-    kept = pd.read_excel(saved, dtype=object)
+    kept = pd.read_excel(saved, dtype=object, engine="openpyxl")
     assert not {"Alıcı Adı", "Telefon", "Teslimat Adresi"} & set(kept.columns)
     assert "Ayşe" not in saved.read_bytes().decode("latin-1")
     assert not list((root / "gelen" / "a").glob("yukleniyor-*"))
